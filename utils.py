@@ -5,12 +5,15 @@ from scipy.signal import argrelmax
 import os
 
 
-def build_sequence(pulse_path, gradient_path, tfactor, n_steps, t):
+def build_sequence(pulse_path, gradient_path, tfactor, t_pulse):
     pulse90 = np.load(pulse_path).squeeze()
+    n_steps = pulse90.shape[0]
     pulse90 = np.concat((pulse90, np.zeros((tfactor - 1) * n_steps)), axis=0)
 
     gradient = np.load(gradient_path).squeeze()
     gradient = np.concat((gradient, np.zeros((tfactor - 1) * n_steps)), axis=0)
+
+    t = np.linspace(0, tfactor * t_pulse, tfactor * n_steps)
 
     time_before_180 = ((tfactor - 1) * n_steps) // 2 - n_steps
     if time_before_180 > 0:
@@ -22,12 +25,11 @@ def build_sequence(pulse_path, gradient_path, tfactor, n_steps, t):
         pulse180 = np.concat((pulse180, np.zeros(((tfactor + 1) * n_steps) // 2)), axis=0)
     else:
         pulse180 = np.zeros(tfactor * n_steps)
-    return pulse90, pulse180, gradient
+    return pulse90, pulse180, gradient, t
 
 
-def plot_echos_all_slices(B0, tfactor, t_pulse, n_steps, T1, T2, N, z_range, x_inhom, pulse_path, gradient_path, export_folder):
-    t = np.linspace(0, tfactor * t_pulse, tfactor * n_steps)
-    pulse90, pulse180, gradient = build_sequence(pulse_path, gradient_path, tfactor, n_steps, t)
+def plot_echos_all_slices(B0, tfactor, t_pulse, T1, T2, N, z_range, x_inhom, pulse_path, gradient_path, export_folder):
+    pulse90, pulse180, gradient, t = build_sequence(pulse_path, gradient_path, tfactor, t_pulse)
 
     M0 = np.zeros((N, 3))
     M0[:, 2] = 1.0
@@ -70,10 +72,9 @@ def plot_echos_all_slices(B0, tfactor, t_pulse, n_steps, T1, T2, N, z_range, x_i
     plt.savefig(f"{export_folder}/echo_comparison.png", dpi=300)
 
 
-def plot_slice_profile(B0, T1, T2, n_steps, t_pulse, pulse_path, gradient_path, export_folder):
+def plot_slice_profile(B0, T1, T2, t_pulse, pulse_path, gradient_path, export_folder):
     N = 1
-    t = np.linspace(0, t_pulse, n_steps)
-    pulse90, pulse180, gradient = build_sequence(pulse_path, gradient_path, 1, n_steps, t)
+    pulse90, pulse180, gradient, t = build_sequence(pulse_path, gradient_path, 1, t_pulse)
     dt = (t[-1] - t[0]) / (len(t) - 1)
     M0 = np.zeros((N, 3))
     M0[:, 2] = 1.0
@@ -94,7 +95,7 @@ def plot_slice_profile(B0, T1, T2, n_steps, t_pulse, pulse_path, gradient_path, 
 
         M = np.mean(M, axis=1)
         timeprof = np.sqrt(M[:-1, 0] ** 2 + M[:-1, 1] ** 2)
-        M_prof[i] = timeprof[n_steps - 1]
+        M_prof[i] = timeprof[len(t) - 1]
 
     plt.figure()
     plt.plot(z_range, M_prof)
@@ -102,9 +103,8 @@ def plot_slice_profile(B0, T1, T2, n_steps, t_pulse, pulse_path, gradient_path, 
     plt.savefig(f"{export_folder}/slice_profile.png", dpi=300)
 
 
-def plot_echo(B0, tfactor, t_pulse, n_steps, T1, T2, N, z_pos, x_inhom, pulse_path, gradient_path, export_folder):
-    t = np.linspace(0, tfactor * t_pulse, tfactor * n_steps)
-    pulse90, pulse180, gradient = build_sequence(pulse_path, gradient_path, tfactor, n_steps, t)
+def plot_echo(B0, tfactor, t_pulse, T1, T2, N, z_pos, x_inhom, pulse_path, gradient_path, export_folder):
+    pulse90, pulse180, gradient, t = build_sequence(pulse_path, gradient_path, tfactor, t_pulse)
 
     M0 = np.zeros((N, 3))
     M0[:, 2] = 1.0
