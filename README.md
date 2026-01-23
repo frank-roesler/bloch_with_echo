@@ -6,7 +6,7 @@ A small Python project to simulate Bloch-equation spin dynamics and visualize ec
 
 - Simulates Bloch equations with an RK4 integrator.
 - Builds RF pulse sequences from saved numpy arrays and computes magnetization time-profiles and echoes.
-- Produces publication-quality PNG figures in the `results/` folder.
+- Produces PNG figures in the `results/` folder.
 
 ## Requirements
 
