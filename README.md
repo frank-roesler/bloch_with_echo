@@ -2,6 +2,8 @@
 
 A small Python project to simulate Bloch-equation spin dynamics and visualize echoes and slice profiles produced by RF pulses and gradients.
 
+<img src="example.png" alt="Example output" width="700" />
+
 ## Features
 
 - Simulates Bloch equations with an RK4 integrator.
@@ -50,5 +52,6 @@ python main.py
 ## Author
 
 Frank Rösler
+
 
 ---
