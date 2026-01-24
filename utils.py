@@ -3,6 +3,7 @@ import numpy as np
 from implicit_euler import *
 from scipy.signal import argrelmax
 import os
+import torch
 
 
 def build_sequence(pulse_path, gradient_path, tfactor, t_pulse):
@@ -160,3 +161,19 @@ def plot_echo(B0, tfactor, t_pulse, T1, T2, N, z_pos, x_inhom, pulse_path, gradi
     plt.tight_layout()
     os.makedirs(export_folder, exist_ok=True)
     plt.savefig(f"{export_folder}/pulse_center{z_pos}.png", dpi=300)
+
+
+def export_as_numpy(torch_path, output_dir):
+    data = torch.load(torch_path, weights_only=False)
+    pulse = data["pulse"].cpu().numpy()
+    gradient = data["gradient"].cpu().numpy()
+
+    os.makedirs(output_dir, exist_ok=True)
+    np.save(os.path.join(output_dir, "pulse_converted_numpy.npy"), pulse)
+    np.save(os.path.join(output_dir, "gradient_converted_numpy.npy"), gradient)
+    print(f"Saved pulse and gradient to {output_dir}")
+
+
+if __name__ == "__main__":
+    torch_path = "/Users/frankrosler/Desktop/PhD/Python/Inverse_Bloch/results/2025-12-13_18-52/train_log.pt"
+    export_as_numpy(torch_path, "test_pulses")
