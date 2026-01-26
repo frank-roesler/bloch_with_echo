@@ -169,11 +169,11 @@ def export_as_numpy(torch_path, output_dir):
     gradient = data["gradient"].cpu().numpy()
 
     os.makedirs(output_dir, exist_ok=True)
-    np.save(os.path.join(output_dir, "pulse_converted_numpy.npy"), pulse)
-    np.save(os.path.join(output_dir, "gradient_converted_numpy.npy"), gradient)
+    np.save(os.path.join(output_dir, "pulse_converted_numpy_new.npy"), pulse)
+    np.save(os.path.join(output_dir, "gradient_converted_numpy_new.npy"), gradient)
     print(f"Saved pulse and gradient to {output_dir}")
 
 
 if __name__ == "__main__":
-    torch_path = "/Users/frankrosler/Desktop/PhD/Python/Inverse_Bloch/results/2025-12-13_18-52/train_log.pt"
+    torch_path = "/Users/frankrosler/Desktop/PhD/Python/Inverse_Bloch/results/2026-01-26_14-36/train_log.pt"
     export_as_numpy(torch_path, "test_pulses")
