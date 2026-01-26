@@ -18,7 +18,8 @@ def build_sequence(pulse_path, gradient_path, tfactor, t_pulse):
 
     time_before_180 = ((tfactor - 1) * n_steps) // 2 - n_steps
     if time_before_180 > 0:
-        pulse180 = np.ones_like(t[:n_steps])
+        pulse180 = np.zeros_like(t[:n_steps])
+        pulse180[7 * n_steps // 15 : 8 * n_steps // 15] = 1.0
         flip_angle = np.pi
         B1_amp = flip_angle / (GAMMA * np.trapezoid(pulse180, t[:n_steps]))
         pulse180 = B1_amp * pulse180
@@ -29,7 +30,7 @@ def build_sequence(pulse_path, gradient_path, tfactor, t_pulse):
     return pulse90, pulse180, gradient, t
 
 
-def plot_echos_all_slices(B0, tfactor, t_pulse, T1, T2, N, z_range, x_inhom, pulse_path, gradient_path, export_folder):
+def plot_echos_all_slices(B0, tfactor, t_pulse, T1, T2, N, z_range, x_inhom, solver, pulse_path, gradient_path, export_folder):
     pulse90, pulse180, gradient, t = build_sequence(pulse_path, gradient_path, tfactor, t_pulse)
 
     M0 = np.zeros((N, 3))
@@ -48,7 +49,7 @@ def plot_echos_all_slices(B0, tfactor, t_pulse, T1, T2, N, z_range, x_inhom, pul
             B_rf[:, 0] = pulse90.real[n] + pulse180[n]
             B_rf[:, 1] = pulse90.imag[n]
             B_rf[:, 2] = gradient[n] * z_pos + Bz
-            M[n + 1] = rk4_step(M[n], B_rf, dt, T1, T2)
+            M[n + 1] = solver.rk4_step(M[n], B_rf, dt, T1, T2)
 
         M = np.mean(M, axis=1)
         timeprof = np.sqrt(M[:-1, 0] ** 2 + M[:-1, 1] ** 2)
@@ -73,13 +74,13 @@ def plot_echos_all_slices(B0, tfactor, t_pulse, T1, T2, N, z_range, x_inhom, pul
     plt.savefig(f"{export_folder}/echo_comparison.png", dpi=300)
 
 
-def plot_slice_profile(B0, T1, T2, t_pulse, pulse_path, gradient_path, export_folder):
+def plot_slice_profile(B0, T1, T2, t_pulse, solver, pulse_path, gradient_path, export_folder):
     N = 1
-    pulse90, pulse180, gradient, t = build_sequence(pulse_path, gradient_path, 1, t_pulse)
+    pulse90, pulse180, gradient, t = build_sequence(pulse_path, gradient_path, 4, t_pulse)
     dt = (t[-1] - t[0]) / (len(t) - 1)
     M0 = np.zeros((N, 3))
     M0[:, 2] = 1.0
-    z_range = np.linspace(-0.15, 0.15, 200)
+    z_range = np.linspace(-0.15, 0.15, 100)
     M_prof = np.zeros(len(z_range))
     for i, z_pos in enumerate(z_range):
         M = np.zeros((len(t) + 1, N, 3))
@@ -92,11 +93,12 @@ def plot_slice_profile(B0, T1, T2, t_pulse, pulse_path, gradient_path, export_fo
             B_rf[:, 0] = pulse90.real[n]
             B_rf[:, 1] = pulse90.imag[n]
             B_rf[:, 2] = gradient[n] * z_pos + Bz
-            M[n + 1] = rk4_step(M[n], B_rf, dt, T1, T2)
+            M[n + 1] = solver.rk4_step(M[n], B_rf, dt, T1, T2)
 
         M = np.mean(M, axis=1)
-        timeprof = np.sqrt(M[:-1, 0] ** 2 + M[:-1, 1] ** 2)
-        M_prof[i] = timeprof[len(t) - 1]
+        timeprof = np.sqrt(M[:, 0] ** 2 + M[:, 1] ** 2)
+        # timeprof = M[:, 2]
+        M_prof[i] = timeprof[len(t)]
 
     plt.figure()
     plt.plot(z_range, M_prof)
@@ -104,7 +106,7 @@ def plot_slice_profile(B0, T1, T2, t_pulse, pulse_path, gradient_path, export_fo
     plt.savefig(f"{export_folder}/slice_profile.png", dpi=300)
 
 
-def plot_echo(B0, tfactor, t_pulse, T1, T2, N, z_pos, x_inhom, pulse_path, gradient_path, export_folder):
+def plot_echo(B0, tfactor, t_pulse, T1, T2, N, z_pos, x_inhom, solver, pulse_path, gradient_path, export_folder):
     pulse90, pulse180, gradient, t = build_sequence(pulse_path, gradient_path, tfactor, t_pulse)
 
     M0 = np.zeros((N, 3))
@@ -121,7 +123,7 @@ def plot_echo(B0, tfactor, t_pulse, T1, T2, N, z_pos, x_inhom, pulse_path, gradi
         B_rf[:, 0] = pulse90.real[n] + pulse180[n]
         B_rf[:, 1] = pulse90.imag[n]
         B_rf[:, 2] = gradient[n] * z_pos + Bz
-        M[n + 1] = rk4_step(M[n], B_rf, dt, T1, T2)
+        M[n + 1] = solver.rk4_step(M[n], B_rf, dt, T1, T2)
 
     M = np.mean(M, axis=1)
     timeprof = np.sqrt(M[:-1, 0] ** 2 + M[:-1, 1] ** 2)
@@ -169,11 +171,11 @@ def export_as_numpy(torch_path, output_dir):
     gradient = data["gradient"].cpu().numpy()
 
     os.makedirs(output_dir, exist_ok=True)
-    np.save(os.path.join(output_dir, "pulse_converted_numpy_new.npy"), pulse)
-    np.save(os.path.join(output_dir, "gradient_converted_numpy_new.npy"), gradient)
+    np.save(os.path.join(output_dir, "pulse_converted_numpy.npy"), pulse)
+    np.save(os.path.join(output_dir, "gradient_converted_numpy.npy"), gradient)
     print(f"Saved pulse and gradient to {output_dir}")
 
 
 if __name__ == "__main__":
-    torch_path = "/Users/frankrosler/Desktop/PhD/Python/Inverse_Bloch/results/2026-01-26_14-36/train_log.pt"
+    torch_path = "/Users/frankrosler/Desktop/PhD/Python/Inverse_Bloch/results/2026-01-26_14-54/train_log.pt"
     export_as_numpy(torch_path, "test_pulses")
